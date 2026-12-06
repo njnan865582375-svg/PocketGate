@@ -1,0 +1,10 @@
+# 编译产物
+pocketgate
+*.pid
+*.log
+config.json
+build/
+android/build/
+android/*.apk
+android/*.apk.idsig
+*.keystore

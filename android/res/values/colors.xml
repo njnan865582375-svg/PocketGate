@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F1EA</color>
+    <color name="card">#FFFDFA</color>
+    <color name="ink">#2C2620</color>
+    <color name="sub">#8C837A</color>
+    <color name="acc">#E08A5B</color>
+    <color name="accSoft">#FBEBDD</color>
+    <color name="line">#EBE3D8</color>
+    <color name="ok">#4F9D69</color>
+    <color name="bad">#D2584E</color>
+    <color name="field">#F2EDE5</color>
+</resources>

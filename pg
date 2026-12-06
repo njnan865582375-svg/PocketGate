@@ -1,0 +1,79 @@
+#!/bin/bash
+# PocketGate 控制脚本
+# 用法: ./pg start|stop|restart|status|state|log|url|config
+
+set -u
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export POCKETGATE_HOME="${POCKETGATE_HOME:-$HOME/.pocketgate}"
+CONF="$POCKETGATE_HOME/config.json"
+PIDF="$POCKETGATE_HOME/pocketgate.pid"
+LOG="$POCKETGATE_HOME/pocketgate.log"
+
+# 二进制优先级：$PG_BIN > $POCKETGATE_HOME/pocketgate > 项目目录下 bin/pocketgate
+BIN="${PG_BIN:-}"
+[ -z "$BIN" ] && [ -x "$POCKETGATE_HOME/pocketgate" ] && BIN="$POCKETGATE_HOME/pocketgate"
+[ -z "$BIN" ] && [ -x "$DIR/bin/pocketgate" ] && BIN="$DIR/bin/pocketgate"
+[ -z "$BIN" ] && BIN="$DIR/pocketgate"
+
+need_bin() {
+  if [ ! -x "$BIN" ]; then
+    echo "找不到可执行文件: $BIN"
+    echo "先编译: ./build.sh   （产物会放到 $POCKETGATE_HOME/pocketgate）"
+    exit 1
+  fi
+}
+
+running_pid() {
+  if [ -f "$PIDF" ]; then
+    p="$(cat "$PIDF" 2>/dev/null)"
+    if [ -n "${p:-}" ] && kill -0 "$p" 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  fi
+  return 1
+}
+
+case "${1:-status}" in
+  start)
+    need_bin
+    if p="$(running_pid)"; then echo "已在运行，PID $p"; exit 0; fi
+    mkdir -p "$POCKETGATE_HOME"
+    nohup "$BIN" -c "$CONF" >>"$LOG" 2>&1 &
+    sleep 1.2
+    if p="$(running_pid)"; then
+      echo "已启动，PID $p"
+      "$BIN" -c "$CONF" -state 2>/dev/null | grep -E '"(addr|version)"' | sed 's/^ *//'
+    else
+      echo "启动失败，看日志: $LOG"; tail -20 "$LOG"
+      exit 1
+    fi
+    ;;
+  stop)
+    if p="$(running_pid)"; then
+      kill "$p" 2>/dev/null
+      for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || break; sleep 0.3; done
+      kill -0 "$p" 2>/dev/null && kill -9 "$p" 2>/dev/null
+      rm -f "$PIDF"
+      echo "已停止"
+    else
+      echo "没在运行"
+    fi
+    ;;
+  restart) "$0" stop; sleep 0.5; "$0" start ;;
+  status)
+    if p="$(running_pid)"; then
+      echo "运行中 PID $p"
+      "$BIN" -c "$CONF" -ping >/dev/null 2>&1 && echo "端口可用" || echo "端口无响应"
+    else
+      echo "已停止"
+    fi
+    ;;
+  state) need_bin; "$BIN" -c "$CONF" -state ;;
+  log) tail -n "${2:-40}" "$LOG" 2>/dev/null || echo "暂无日志" ;;
+  url)
+    need_bin
+    "$BIN" -c "$CONF" -state 2>/dev/null | grep '"addr"' | sed -E 's/.*"addr": *"([^"]+)".*/http:\/\/\1\/v1/'
+    ;;
+  config) echo "$CONF"; [ -f "$CONF" ] && cat "$CONF" ;;
+  *) echo "用法: $0 start|stop|restart|status|state|log|url|config"; exit 1 ;;
+esac

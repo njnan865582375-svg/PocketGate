@@ -1,0 +1,47 @@
+name: Build APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apksigner zipalign dalvik-exchange
+
+      - name: Download android.jar (API 28)
+        run: |
+          curl -sSL -o platform.zip https://dl.google.com/android/repository/platform-28_r06.zip
+          unzip -q platform.zip 'android-9/android.jar'
+          mkdir -p $HOME/asdk && mv android-9/android.jar $HOME/asdk/android.jar
+
+      - name: Build binary
+        run: ./build.sh
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ANDROID_JAR: ${{ github.workspace }}/android-9/android.jar
+        run: bash build-apk.sh release
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocketGate-apk
+          path: android/*.apk
