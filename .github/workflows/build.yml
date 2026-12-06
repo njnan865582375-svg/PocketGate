@@ -29,8 +29,8 @@ jobs:
         run: |
           curl -sSL -o platform.zip https://dl.google.com/android/repository/platform-28_r06.zip
           unzip -q platform.zip 'android-9/android.jar'
-          mkdir -p $HOME/asdk && mv android-9/android.jar $HOME/asdk/android.jar
-          ls -lh $HOME/asdk/android.jar
+          mkdir -p /home/runner/asdk && mv android-9/android.jar /home/runner/asdk/android.jar
+          ls -lh /home/runner/asdk/android.jar
 
       - name: Build Go binary (android/arm64)
         run: |
@@ -41,7 +41,7 @@ jobs:
       - name: Build APK
         working-directory: android
         env:
-          ANDROID_JAR: $HOME/asdk/android.jar
+          ANDROID_JAR: /home/runner/asdk/android.jar
           SKIP_GO_BUILD: '1'
         run: bash build-apk.sh release
 
