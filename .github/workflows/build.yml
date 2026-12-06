@@ -31,13 +31,17 @@ jobs:
           unzip -q platform.zip 'android-9/android.jar'
           mkdir -p $HOME/asdk && mv android-9/android.jar $HOME/asdk/android.jar
 
-      - name: Build binary
-        run: ./build.sh
+      - name: Build Go binary (android/arm64)
+        run: |
+          mkdir -p android/build/apk/lib/arm64-v8a
+          CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o android/build/apk/lib/arm64-v8a/libpocketgate.so .
+          ls -lh android/build/apk/lib/arm64-v8a/libpocketgate.so
 
       - name: Build APK
         working-directory: android
         env:
           ANDROID_JAR: ${{ github.workspace }}/android-9/android.jar
+          SKIP_GO_BUILD: '1'
         run: bash build-apk.sh release
 
       - name: Upload artifact
